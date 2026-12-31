@@ -32,6 +32,13 @@ work faster, and reads some of Unity's internal data directly. Nothing on disk c
 only applies to the exact engine build it was made for: Smoothie checks the build id and the
 original bytes first, and on any other build these parts switch themselves off and the log says
 so. Untick **Faster engine culling loops (code patch)** in the F12 menu to put Unity's code back.
+
+**On SPT 5.0.0 (EFT 1.3.5.1) the engine patches are off.** Its `UnityPlayer.dll` is build
+`F4251B64C860449F81C850EDAF6036DC1`; the patches were made for `3C9C828B7504489DB8FD348F0F90ADE01`.
+Smoothie notices, and these parts stay off: the engine culling loops, skipping LOD work for
+objects out of view, the cheaper animator pauses, and the direct reads of Unity's renderer data
+(hiding covered objects still works, through Unity's own API). F12 shows two settings as
+"not made for this game version". Everything else works as described above.
 How the patches were found and how to redo them after a game update is in
 `src/Smoothie/EnginePatch.cs` and `tools/engine-patches/`.
 
@@ -44,7 +51,8 @@ How the patches were found and how to redo them after a game update is in
 
 ## Install
 
-Needs SPT `4.1.6`. Extract the zip into your SPT folder, so you end up with:
+Needs SPT `5.0.0` (EFT 1.3.5.1, IL2CPP). For SPT 4.1.6, use Smoothie 1.1.x. Extract the zip into
+your SPT folder, so you end up with:
 
 ```
 <SPT>/BepInEx/plugins/Smoothie/Smoothie.dll
@@ -52,6 +60,15 @@ Needs SPT `4.1.6`. Extract the zip into your SPT folder, so you end up with:
 ```
 
 `BepInEx/LogOutput.log` shows `Loading [Smoothie ...]` when it loaded.
+
+## Changes in 1.2.0 (SPT 5.0.0)
+
+- Built for SPT 5.0.0 / EFT 1.3.5.1 (IL2CPP, BepInEx 6), from the SPT 5.0 port of 1.1.1.
+- The scope check reads the new optic camera managers (1.3.5 moved `IsAnyOpticCameraRendering`).
+- The server responses follow 1.3.5's `ResponseData`.
+- **Keep server connection open** is off by default: 1.3.5 changed the game's request path, and
+  this feature isn't proven on it yet. Turn it on in F12 to try it.
+- Engine patches are off on this build (see **Engine code patch**).
 
 ## Settings
 
