@@ -159,7 +159,7 @@ internal static class LodCulling
         var keep = QualitySettings.shadowDistance + KeepBeyondShadows;
         var budget = TakePerFrame;
         // While a scope renders: no new groups taken out as too far, the rest put back a share per frame.
-        if (CameraManager.Instance?.OpticCameraManager is { IsAnyOpticCameraRendering: true }) _farResumeAt = Time.unscaledTime + 1f;
+        if (Optics.Rendering(CameraManager.Instance?.OpticCameraManager)) _farResumeAt = Time.unscaledTime + 1f;
         var far = Plugin.On(Plugin.SkipTooFar) && Time.unscaledTime >= _farResumeAt;
         var farScale = QualitySettings.lodBias / Mathf.Tan(camera.fieldOfView * 0.5f * Mathf.Deg2Rad);
         var farBudget = FarPerFrame;

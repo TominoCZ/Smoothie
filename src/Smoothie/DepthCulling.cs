@@ -1436,11 +1436,17 @@ internal static class DepthCulling
         IntPtr nativeArrayData, AsyncGPUReadbackRequest* request);
 
     private static RequestTextureCall? _requestTexture;
+    private const string RequestTextureName = "UnityEngine.Rendering.AsyncGPUReadback::Request_Internal_Texture_2_Injected";
+    private static bool? _supported;
+
+    // EFT 1.3.5 (Unity 6) registers only the internal calls the game's own code uses, and the game
+    // never reads a texture back: without this one the covered-object check can't run at all.
+    internal static bool Supported =>
+        _supported ??= Il2CppInterop.Runtime.IL2CPP.il2cpp_resolve_icall(RequestTextureName) != IntPtr.Zero;
 
     private static unsafe AsyncGPUReadbackRequest Readback(Texture texture, int mip)
     {
-        _requestTexture ??= Il2CppInterop.Runtime.IL2CPP.ResolveICall<RequestTextureCall>(
-            "UnityEngine.Rendering.AsyncGPUReadback::Request_Internal_Texture_2_Injected");
+        _requestTexture ??= Il2CppInterop.Runtime.IL2CPP.ResolveICall<RequestTextureCall>(RequestTextureName);
         AsyncGPUReadbackRequest request = default;
         _requestTexture(Il2CppInterop.Runtime.IL2CPP.Il2CppObjectBaseToPtrNotNull(texture), mip,
             UnityEngine.Experimental.Rendering.GraphicsFormat.R32_SFloat, IntPtr.Zero, &request);
@@ -1680,7 +1686,7 @@ internal static class DepthCulling
     private static bool Scoped(out OpticSight sight, out Camera opticCamera)
     {
         var optics = CameraManager.Instance.OpticCameraManager;
-        sight = (optics != null && optics.IsAnyOpticCameraRendering ? optics.CurrentOpticSight : null)!;
+        sight = (Optics.Rendering(optics) ? optics.CurrentOpticSight : null)!;
         opticCamera = (optics != null ? optics.Camera : null)!;
         return sight != null && opticCamera != null && opticCamera.isActiveAndEnabled;
     }

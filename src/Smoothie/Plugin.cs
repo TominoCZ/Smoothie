@@ -15,7 +15,7 @@ using UnityEngine;
 
 namespace Smoothie;
 
-[BepInPlugin("com.tominocz.smoothie", "Smoothie", "1.1.1")]
+[BepInPlugin("com.tominocz.smoothie", "Smoothie", "1.2.1")]
 // Optional: when Fika is installed it has to load first, or its types aren't there yet when
 // Smoothie looks for them and its observed bots aren't recognised. Without Fika this does nothing.
 [BepInDependency("com.fika.core", BepInDependency.DependencyFlags.SoftDependency)]
@@ -166,8 +166,8 @@ public class Plugin : BasePlugin
             "Whenever something moves under physics (a falling body, a thrown grenade, dropped loot, an airdrop) the game steps physics for the whole map, and every step checks each moving thing, including the 30-odd hit zones of every bot, against everything else in its part of the map. The map's own setup splits it into only a few parts, so each check runs through tens of thousands of objects. With this on it's split into the most parts Unity allows (16 by 16), so each check only looks at what's nearby. Same physics, same results. Takes a moment while the map loads.", 77);
         SkipHitTriggers = Bind(other, "Skip unused physics trigger checks", true,
             "While physics runs (a falling body, a grenade, dropped loot) Unity checks every hit zone of every bot (about 30 each) against every trigger zone it's inside, like spawn points and quest areas: thousands of checks per frame with bots around, for events nothing in the game listens to. The game finds who is in its zones its own way, every frame, whether physics runs or not. With this on those checks are skipped. Zones, quests, mines, extracts and bullets work exactly as before.", 76);
-        CapPhysicsRate = Bind(other, "Run physics at most 60 times a second", true,
-            "Whenever something moves under physics (a grenade, a falling body, dropped loot, a door) the game updates physics for the whole map once for every frame you see, and each update costs about the same no matter what moved (on Streets with bots ~1.2 ms). At 120 fps that's twice as many updates as at 60 fps, for the same result. With this on physics updates at most 60 times a second, each one covering the time since the last, exactly as the game runs at 60 fps. Below 60 fps nothing changes.", 77);
+        CapPhysicsRate = Bind(other, "Run physics at most 60 times a second", false,
+            "Whenever something moves under physics (a grenade, a falling body, dropped loot, a door) the game updates physics for the whole map once for every frame you see, and each update costs about the same no matter what moved (on Streets with bots ~1.2 ms). At 120 fps that's twice as many updates as at 60 fps, for the same result. With this on physics updates at most 60 times a second, each one covering the time since the last, exactly as the game runs at 60 fps. Below 60 fps nothing changes. Off by default on EFT 1.3.5: objects moved by physics can look jittery at high frame rates.", 77);
         EngineLoops = Bind(other, "Faster engine culling loops (code patch)", true,
             "Rewrites four loops in Unity's own code, in memory while the game runs (nothing on disk changes), to do the same work faster: the scan over every object on the map after each frame's culling (~220k on Streets) checks 16 at a time instead of one, the level-of-detail loop skips the groups \"Skip LOD work for objects you cannot see\" has set aside, instead of working them out just to throw the result away, the navigation-obstacle update stops working out every door obstacle's position for path-following agents the game doesn't have (bots find their way differently), and the light setup, done several times a frame, reads the number of lights Unity already keeps instead of counting every light on the map one by one. Nothing you see changes. Only for this exact game build: on any other build of the game's engine it switches itself off, and off puts Unity's code back.", 78);
         EngineLoops.SettingChanged += (_, _) => StartFlip(EngineLoops, "faster engine loops");
@@ -182,8 +182,8 @@ public class Plugin : BasePlugin
         KeepCleanupPaused = Bind(other, "Prevent memory cleanup stutters in raids", false,
             "On PCs with enough RAM the game pauses memory cleanup during a raid, so it can't stutter in a fight. Opening your inventory (an SPT feature) runs a cleanup and leaves cleanup on for the rest of the raid, which then stutters every minute or two. With this on, that cleanup still runs, then cleanup is paused again; if 4 GB of garbage piles up, one more runs. Only in raids, and only on PCs the game itself pauses cleanup on (the server's RAM limit, 25 GB by default): below that, cleanup stays on as the game wants. If something else switches it back on right after every pause (another mod), it's left on for the rest of that raid.", 75);
 
-        KeepBackendConnection = Bind(other, "Keep server connection open (faster menus)", true,
-            "Keeps one connection to the SPT server open instead of reconnecting for every request. Speeds up menus, most of all when the server runs on another PC.", 80);
+        KeepBackendConnection = Bind(other, "Keep server connection open (faster menus)", false,
+            "Keeps one connection to the SPT server open instead of reconnecting for every request. Speeds up menus, most of all when the server runs on another PC. Off by default on EFT 1.3.5: its request path changed and this one is not proven there yet.", 80);
 
         // All of it for tracking down problems, so hidden unless "Show advanced settings" is ticked.
         PauseFixes = Bind(OverlaySection, "Turn off all fixes (A/B test)", false,
@@ -410,6 +410,14 @@ public class Plugin : BasePlugin
     {
         _checkedSetup = true;
         if (HotPaths.RuptureInstalled) SetDisabled(CorpseSettleTime, "Rupture is installed");
+        if (!DepthCulling.Supported)
+        {
+            const string why = "this game version can't read the depth buffer back";
+            SetDisabled(HideCovered, why);
+            SetDisabled(SkipCoveredLamps, why);
+            SetDisabled(HideShadows, why);
+        }
+
         if (SceneSkip.Check()) return;
         SetDisabled(EngineLoops, "not made for this game version");
         SetDisabled(SkipOutOfView, "not made for this game version");
@@ -732,13 +740,13 @@ public class Plugin : BasePlugin
             for (var i = 0; i < players.Count; i++)
             {
                 // Switched off (AILimit or ORBIT's Ghost Mode on the host, and Fika then on
-                // clients too): Unity skips their LateUpdate, so do we, after ending a catch-up
-                // step their own LateUpdate would have ended.
+                // clients too): Unity skips their LateUpdate, so do we, after handing the bot
+                // back to the game whole (AnimatorThrottle.LetGo).
                 var player = players[i];
                 if (player == null) continue;
                 if (!player.isActiveAndEnabled)
                 {
-                    AnimatorThrottle.EndStepIfAsleep(player);
+                    AnimatorThrottle.LetGo(player);
                     continue;
                 }
 
@@ -854,7 +862,7 @@ public class Plugin : BasePlugin
             }
 
             if (inRaid) Guard(SkipOutOfView, LodCulling.Tick);
-            if (inRaid && On(HideCovered))
+            if (inRaid && On(HideCovered) && DepthCulling.Supported)
             {
                 Guard(HideCovered, DepthCulling.Scan);
                 Guard(HideCovered, DepthCulling.Tick);
