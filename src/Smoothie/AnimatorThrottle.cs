@@ -709,7 +709,7 @@ internal static class AnimatorThrottle
         // Its view as it was at its last render (OpticPreCull): the game moves it into place only
         // for that, so read now it can be anywhere.
         var optic = manager.OpticCameraManager;
-        _hasOptic = optic != null && optic.IsAnyOpticCameraRendering && _opticSeen >= Time.frameCount - 1;
+        _hasOptic = Optics.Rendering(optic) && _opticSeen >= Time.frameCount - 1;
         if (_hasOptic)
         {
             GeometryUtility.CalculateFrustumPlanes(_opticCull, OpticPlanes);

@@ -182,8 +182,8 @@ public class Plugin : BasePlugin
         KeepCleanupPaused = Bind(other, "Prevent memory cleanup stutters in raids", false,
             "On PCs with enough RAM the game pauses memory cleanup during a raid, so it can't stutter in a fight. Opening your inventory (an SPT feature) runs a cleanup and leaves cleanup on for the rest of the raid, which then stutters every minute or two. With this on, that cleanup still runs, then cleanup is paused again; if 4 GB of garbage piles up, one more runs. Only in raids, and only on PCs the game itself pauses cleanup on (the server's RAM limit, 25 GB by default): below that, cleanup stays on as the game wants. If something else switches it back on right after every pause (another mod), it's left on for the rest of that raid.", 75);
 
-        KeepBackendConnection = Bind(other, "Keep server connection open (faster menus)", true,
-            "Keeps one connection to the SPT server open instead of reconnecting for every request. Speeds up menus, most of all when the server runs on another PC.", 80);
+        KeepBackendConnection = Bind(other, "Keep server connection open (faster menus)", false,
+            "Keeps one connection to the SPT server open instead of reconnecting for every request. Speeds up menus, most of all when the server runs on another PC. Off by default on EFT 1.3.5: its request path changed and this one is not proven there yet.", 80);
 
         // All of it for tracking down problems, so hidden unless "Show advanced settings" is ticked.
         PauseFixes = Bind(OverlaySection, "Turn off all fixes (A/B test)", false,

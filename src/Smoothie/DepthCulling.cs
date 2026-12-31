@@ -1680,7 +1680,7 @@ internal static class DepthCulling
     private static bool Scoped(out OpticSight sight, out Camera opticCamera)
     {
         var optics = CameraManager.Instance.OpticCameraManager;
-        sight = (optics != null && optics.IsAnyOpticCameraRendering ? optics.CurrentOpticSight : null)!;
+        sight = (Optics.Rendering(optics) ? optics.CurrentOpticSight : null)!;
         opticCamera = (optics != null ? optics.Camera : null)!;
         return sight != null && opticCamera != null && opticCamera.isActiveAndEnabled;
     }

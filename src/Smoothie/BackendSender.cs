@@ -174,7 +174,9 @@ internal sealed class BackendSender : Il2CppSystem.Object, ISender
         // HTTP/2 lowercases header names; the game looks some up by their usual casing.
         var headers = new Il2CppHeaders(Il2CppSystem.StringComparer.OrdinalIgnoreCase.Cast<Il2CppSystem.Collections.Generic.IEqualityComparer<string>>());
         foreach (var header in reply.Headers) headers[header.Key] = header.Value;
-        return new ResponseData(reply.Code, string.Empty, headers, reply.Body, reply.Body.Length, text, stopwatch);
+        // EFT 1.3.5: ResponseData keeps only the bytes (no text or timing); the game decodes them itself.
+        // The buffer is ours, not pooled, so the game must not take ownership of it.
+        return new ResponseData(reply.Code, string.Empty, headers, reply.Body, reply.Body.Length, false);
     }
 
     private static async Task<(int Code, string? Failure, List<KeyValuePair<string, string>> Headers, byte[] Body, string Reason)> Send(
