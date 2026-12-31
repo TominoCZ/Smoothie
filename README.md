@@ -38,7 +38,13 @@ so. Untick **Faster engine culling loops (code patch)** in the F12 menu to put U
 Smoothie notices, and these parts stay off: the engine culling loops, skipping LOD work for
 objects out of view, the cheaper animator pauses, and the direct reads of Unity's renderer data
 (hiding covered objects still works, through Unity's own API). F12 shows two settings as
-"not made for this game version". Everything else works as described above.
+"not made for this game version".
+
+**Hiding covered objects is also unavailable on SPT 5.0.0.** EFT 1.3.5 runs Unity 6, which only
+keeps the engine's internal calls that the game's own code uses, and the game never reads the
+GPU depth buffer back. Without that readback the check can't run, so **Hide objects covered by
+nearer ones**, **Skip lamps lighting only covered areas** and **Covered objects also stop casting
+shadows** show "(disabled: ...)" in F12 and stay off. Everything else works as described above.
 How the patches were found and how to redo them after a game update is in
 `src/Smoothie/EnginePatch.cs` and `tools/engine-patches/`.
 
@@ -60,6 +66,13 @@ your SPT folder, so you end up with:
 ```
 
 `BepInEx/LogOutput.log` shows `Loading [Smoothie ...]` when it loaded.
+
+## Changes in 1.2.1 (SPT 5.0.0)
+
+- Hiding covered objects checks for the GPU readback it needs once, at start, and stays off when the
+  game lacks it, instead of failing in the first raid.
+- **Run physics at most 60 times a second** is off by default: objects moved by physics can look
+  jittery at high frame rates on 1.3.5.
 
 ## Changes in 1.2.0 (SPT 5.0.0)
 
